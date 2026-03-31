@@ -20,12 +20,12 @@ NUERNBERG_POSTAL_PREFIXES = ("90", "91")
 MAX_DETAIL_MESSAGES = 12
 
 WELCOME_TEXT = (
-    "Send a search term (example: sennheiser momentum 4).\n"
+    "Send a search term (example: beats by dr dre).\n"
     "I will:\n"
     "1) scan whole Germany (radius),\n"
     "2) calculate mean(Q2,Q3) of prices,\n"
     "3) scan Nurnberg (postal code 90/91),\n"
-    "4) send ads cheaper than that baseline.\n\n"
+    "4) send ads priced between 50% and 100% of that baseline.\n\n"
     "Use /help for commands."
 )
 
@@ -37,7 +37,7 @@ HELP_TEXT = (
     "Just send any search term, for example:\n"
     "- iphone 15\n"
     "- ikea pax\n"
-    "- sennheiser momentum 4"
+    "- beats by dr dre"
 )
 
 
@@ -120,13 +120,17 @@ def compute_q2_q3_mean(prices: list[float]) -> float | None:
     return (q2 + q3) / 2
 
 
-def filter_items_below_threshold(ad_items: list[AdItem], threshold_eur: float) -> list[tuple[AdItem, float]]:
+def filter_items_in_price_window(
+    ad_items: list[AdItem],
+    min_threshold_eur: float,
+    max_threshold_eur: float,
+) -> list[tuple[AdItem, float]]:
     matches: list[tuple[AdItem, float]] = []
     for ad_item in ad_items:
         price = parse_price_eur(ad_item.price)
         if price is None:
             continue
-        if price < threshold_eur:
+        if min_threshold_eur <= price < max_threshold_eur:
             matches.append((ad_item, price))
     return sorted(matches, key=lambda item: item[1])
 
@@ -203,7 +207,12 @@ class TelegramSearchBot:
         await self.send_message(session, chat_id, "Step 2/2: Scanning Nurnberg and comparing prices...")
         nuernberg_items = await scrape_all_items(urls["nuernberg"])
         nuernberg_items = filter_nuernberg_postal_codes(nuernberg_items)
-        lower_priced_items = filter_items_below_threshold(nuernberg_items, threshold_eur)
+        min_threshold_eur = threshold_eur * 0.5
+        lower_priced_items = filter_items_in_price_window(
+            nuernberg_items,
+            min_threshold_eur=min_threshold_eur,
+            max_threshold_eur=threshold_eur,
+        )
 
         await self.send_message(
             session,
@@ -213,7 +222,7 @@ class TelegramSearchBot:
                 f"The mean of Q2 and Q3 prices was {threshold_eur:.2f} EUR "
                 f"(calculated from {len(radius_prices)} priced ads).\n"
                 f"I found {len(nuernberg_items)} ads in Nurnberg (postal code 90/91).\n"
-                f"{len(lower_priced_items)} of them were under that number."
+                f"{len(lower_priced_items)} were between {min_threshold_eur:.2f} EUR and {threshold_eur:.2f} EUR."
             ),
         )
 
