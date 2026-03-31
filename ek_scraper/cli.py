@@ -5,6 +5,7 @@ import contextlib
 import functools
 import inspect
 import logging
+import csv
 import pathlib
 import sys
 import tempfile
@@ -115,6 +116,13 @@ def get_argument_parser() -> argparse.ArgumentParser:
         default=False,
         help="Prune ads not seen anymore from the datastore",
     )
+    run_parser.add_argument(
+        "--csv-output",
+        dest="csv_output_file",
+        type=pathlib.Path,
+        default=None,
+        help="CSV file path to export all current data store ads",
+    )
     add_config_file_argument(run_parser)
     run_parser.set_defaults(__func__=run)
 
@@ -194,11 +202,40 @@ def get_notification_names_and_configured_callbacks(
         yield name, functools.partial(cb, config=notification_config)
 
 
+def write_data_store_csv(csv_output_file: pathlib.Path, data_store: DataStore) -> None:
+    """Write all data store entries to a CSV file."""
+    csv_output_file.parent.mkdir(parents=True, exist_ok=True)
+    ad_items = sorted(data_store.get_ad_items(), key=lambda ad_item: ad_item.id)
+
+    with csv_output_file.open(mode="w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(
+            csv_file,
+            fieldnames=["id", "url", "title", "description", "location", "price", "is_top_ad", "image_url"],
+        )
+        writer.writeheader()
+
+        for ad_item in ad_items:
+            writer.writerow(
+                {
+                    "id": ad_item.id,
+                    "url": ad_item.url,
+                    "title": ad_item.title,
+                    "description": ad_item.description,
+                    "location": ad_item.location,
+                    "price": ad_item.price,
+                    "is_top_ad": ad_item.is_top_ad,
+                    "image_url": ad_item.image_url or "",
+                }
+            )
+
+    _logger.info("Wrote %d ad items to CSV '%s'", len(ad_items), csv_output_file)
+
 async def run(
     data_store_file: pathlib.Path | object,
     config_file: pathlib.Path,
     send_notifications: bool,
     prune_data_store: bool,
+    csv_output_file: pathlib.Path | None,
     **kwargs: ty.Any,
 ) -> None:
     """Implementation of the `run` command
@@ -207,6 +244,7 @@ async def run(
     :param config_file: Path of the configuration file
     :param send_notifications: Whether to send notifications after execution
     :param prune_data_store: Whether to prune the data store on close
+    :param csv_output_file: Path of CSV file to export all data store ads to
     """
     config = Config.model_validate_json(config_file.read_text())
 
@@ -219,6 +257,9 @@ async def run(
             tasks.append(get_filtered_search_result(search, config.filter, data_store=data_store))
 
         results: list[Result] = await asyncio.gather(*tasks)
+
+        if csv_output_file is not None:
+            write_data_store_csv(csv_output_file, data_store)
 
     for result in results:
         _logger.info(

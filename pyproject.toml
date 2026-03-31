@@ -34,6 +34,7 @@ Repository = "https://github.com/jonasehrlich/ek-scraper"
 
 [project.scripts]
 ek-scraper = "ek_scraper.cli:main"
+ek-scraper-telegram-bot = "ek_scraper.telegram_bot:main"
 
 [dependency-groups]
 dev = [

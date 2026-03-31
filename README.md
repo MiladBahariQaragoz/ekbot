@@ -203,3 +203,39 @@ Edit the crontab table to run the command you want to run. A handy tool to check
 configurations for cronjobs is [crontab.guru](https://crontab.guru/).
 
 For more information on configuring cronjobs use your favorite search engine.
+
+## Telegram Bot Automation
+
+You can run a simple Telegram bot that takes a search term from chat, runs two searches, writes two CSV files,
+and responds with a success message.
+
+For each term, the bot searches with these URL endings:
+
+* `nuernberg-%28mittelfr%29/k0l6810`
+* `k0r10`
+
+### Setup
+
+1. Create a Telegram bot with [@BotFather](https://t.me/BotFather) and copy the token.
+2. Set environment variables:
+
+```powershell
+$env:TELEGRAM_BOT_TOKEN="<your-token>"
+$env:EK_SCRAPER_BOT_OUTPUT_DIR="telegram-results"
+```
+
+3. Start the bot:
+
+```powershell
+ek-scraper-telegram-bot
+```
+
+### Usage
+
+Send a message containing a search term, for example:
+
+```text
+ikea pax
+```
+
+The bot writes two CSV files into `telegram-results/` and sends a success message with both filenames.

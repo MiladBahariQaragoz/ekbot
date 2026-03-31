@@ -121,3 +121,7 @@ class DataStore:
         :param ad_item: AdItem to mark as non-pruneable
         """
         self._data.mark_as_non_pruneable(ad_item)
+
+    def get_ad_items(self) -> list[AdItem]:
+        """Get all ad items from the data store."""
+        return list(self._data.ad_items.values())

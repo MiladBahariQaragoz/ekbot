@@ -114,24 +114,38 @@ async def get_ad_items_from_soup(soup: bs4.BeautifulSoup, url: str) -> ty.AsyncG
     """Get all ad items in a list of BeautifulSoup objects"""
     _logger.debug("Find all ad items in '%s'", url)
     for bs_ad_item in soup.find_all("article", class_="aditem"):
-        try:
-            ad_item = AdItem(
-                id=bs_ad_item.get("data-adid"),
-                url=urljoin(url, bs_ad_item.get("data-href")),
-                title=bs_ad_item.select(".text-module-begin>a")[0].text.strip(),
-                description=bs_ad_item.select(".aditem-main--middle--description")[0].text.strip(),
-                location=bs_ad_item.select('i[class*="icon-pin"]')[0].parent.text.strip(),
-                price=bs_ad_item.select('p[class*="price"]')[0].text.strip(),
-                image_url=bs_ad_item.select(".imagebox")[0].get("data-imgsrc"),
-                is_top_ad=bool(bs_ad_item.select(".icon-feature-topad")),
-                pruneable=False,
-            )
-        except IndexError as exc:
-            raise RuntimeError(
-                "Error parsing ads, this is probably caused by changes on kleinanzeigen.de\n\n"
-                "Please run this command again with the --verbose option and open an issue with its "
-                "output at https://github.com/jonasehrlich/ek-scraper/issues"
-            ) from exc
+        ad_id = bs_ad_item.get("data-adid")
+        data_href = bs_ad_item.get("data-href")
+
+        title_element = bs_ad_item.select_one(".text-module-begin>a")
+        if title_element is None:
+            title_element = bs_ad_item.select_one("a.ellipsis")
+
+        if not isinstance(ad_id, str) or not isinstance(data_href, str) or title_element is None:
+            _logger.warning("Skip malformed ad item while parsing '%s'", url)
+            continue
+
+        description_element = bs_ad_item.select_one(".aditem-main--middle--description")
+        location_icon_element = bs_ad_item.select_one('i[class*="icon-pin"]')
+        price_element = bs_ad_item.select_one('p[class*="price"]')
+        imagebox_element = bs_ad_item.select_one(".imagebox")
+        image_url = imagebox_element.get("data-imgsrc") if imagebox_element is not None else None
+
+        location = ""
+        if location_icon_element is not None and location_icon_element.parent is not None:
+            location = location_icon_element.parent.get_text(strip=True)
+
+        ad_item = AdItem(
+            id=ad_id,
+            url=urljoin(url, data_href),
+            title=title_element.get_text(strip=True),
+            description=description_element.get_text(strip=True) if description_element is not None else "",
+            location=location,
+            price=price_element.get_text(strip=True) if price_element is not None else "",
+            image_url=image_url if isinstance(image_url, str) else None,
+            is_top_ad=bool(bs_ad_item.select(".icon-feature-topad")),
+            pruneable=False,
+        )
         yield ad_item
 
 
