@@ -137,3 +137,6 @@ dmypy.json
 
 # ruff
 .ruff_cache
+
+# graphify generated knowledge graph (regenerate with `graphify update .`)
+graphify-out/
