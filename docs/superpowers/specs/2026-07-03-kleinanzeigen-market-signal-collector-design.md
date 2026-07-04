@@ -60,8 +60,9 @@ and computes no per-category statistics.
 ## Definition of success
 
 Success is defined at four escalating tiers. A tier is only meaningful once the tier below it is
-met. Numbers marked *(thesis)* are set in Phase 0 from the unit-economics model; the values shown
-are working defaults to be confirmed there.
+met. Numbers marked *(thesis)* are set in Phase 0 from the unit-economics model. Phase 0 is
+complete (see `2026-07-04-phase-0-thesis-math-unit-economics.md`); the values below now reflect
+its output and remain operator-tunable from real data.
 
 **Tier 1 — Build correctness (the collector works).**
 - Every unit test (price, condition, store, analytics, deals, report) passes.
@@ -78,15 +79,16 @@ are working defaults to be confirmed there.
   reason. (Purely a "the filter isn't garbage" bar — not a claim about profit.)
 
 **Tier 3 — Market thesis (the opportunity is real).**
-- At least one category clears the *tradeable bar*: `spread ≥ 0.25` *(thesis)* **and**
-  `velocity ≤ 14 days` *(thesis)* **and** `supply ≥ 3/week` *(thesis)* **and** `n_comps ≥ 8`.
+- At least one category clears the *tradeable bar*: `spread ≥ 0.30` *(thesis)* **and**
+  `velocity ≤ 14 days` *(thesis)* **and** `supply ≥ 3/week` *(thesis)* **and** `n_comps ≥ 8`,
+  with resale prices concentrated in the **~€70–100** viable sub-band (Phase 0).
 - If **no** category clears the bar after the shadow run, the market thesis is falsified for the
   chosen domains — stop, or re-scope the watchlist, before spending any money. This is the
   cheapest and most important kill point in the venture.
 
 **Tier 4 — Pilot economics (money actually validates it).** Over the Phase 3 pilot flips:
-- Realized net margin per flip (after fees + a realistic time cost) ≥ target *(thesis)* on
-  ≥ 60% of flips.
+- Realized net margin per flip (after fees + a realistic time cost) ≥ target *(thesis: ≥ €10 net,
+  ~12–15% of resale, Phase 0)* on ≥ 60% of flips.
 - Achieved resale price lands within 15% of the collector's predicted used median (i.e. asking
   prices were a usable proxy).
 - If realized margins are systematically below prediction, the asking-vs-sold gap is too large —
@@ -335,7 +337,7 @@ On each sweep, for every ad **first seen on that sweep**, an alert fires only if
 
 1. `condition == used` (no broken keywords, no new keywords).
 2. `n_comps >= min_comps` (default 8) — the baseline is large enough to trust the median.
-3. `price_eur <= median * (1 - underprice_threshold)` (default 0.30 → at least 30% below).
+3. `price_eur <= median * (1 - underprice_threshold)` (default 0.35 → at least 35% below; Phase 0).
 4. `price_eur >= median * scam_floor` (default 0.15) — rejects absurd lows, typos, and
    "Zu verschenken" (which parses to 0 and is excluded anyway).
 5. The ad has not already been alerted (`alerted == 0`), so re-sweeps never re-ping.
@@ -361,7 +363,7 @@ reused as-is. All thresholds are defaults the operator tunes from real data.
     "report_path": "market-report.md",
     "broken_keywords": ["defekt", "bastler", "ersatzteil", "kaputt", "für teile", "glasbruch", "wasserschaden"],
     "new_keywords": ["neu", "ovp", "versiegelt", "originalverpackt"],
-    "underprice_threshold": 0.30,
+    "underprice_threshold": 0.35,
     "scam_floor": 0.15,
     "min_comps": 8,
     "sellthrough_window_days": 14,
